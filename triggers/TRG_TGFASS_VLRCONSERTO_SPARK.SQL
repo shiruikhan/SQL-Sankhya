@@ -5,7 +5,7 @@ FOLLOWS TRG_TGFASS_INC_SPARK
 WHEN (NEW.DTCONCLUSAO IS NOT NULL
       AND NEW.TECNICO   IS NOT NULL
       AND NEW.T_CODPROD IS NOT NULL
-      AND NVL(NEW.STATUS, 'X') NOT IN ('TR', 'RT', 'D'))
+      AND NVL(NEW.STATUS, 'X') NOT IN ('T', 'RT', 'D', 'ED'))
 /*==============================================================================
   Nome do Script : TRG_TGFASS_VLRCONSERTO_SPARK
   Tipo           : Trigger
@@ -50,6 +50,10 @@ WHEN (NEW.DTCONCLUSAO IS NOT NULL
                    Novo tratamento para 'RTC' (Retorno Técnico) com valores
                    fixos. Passa a exigir DTCONCLUSAO preenchida (além de
                    TECNICO e T_CODPROD) para qualquer preenchimento.
+                   Dezembro/2026 — STATUS 'ED' (Devolução E-commerce) passa a
+                   não calcular, igual às demais devoluções ('D', 'RT').
+                   'T' (Perda/Troca) volta a não calcular e 'TR' (Troca) passa
+                   a calcular normalmente (inverte o remapeamento de Nov/2026).
 
   Observações    : - Pré-requisito para qualquer preenchimento: DTCONCLUSAO,
                      TECNICO e T_CODPROD preenchidos; faltando qualquer um,
@@ -60,8 +64,9 @@ WHEN (NEW.DTCONCLUSAO IS NOT NULL
                      nulo ou zerado (não sobrescreve valor já
                      preenchido/ajustado); os dois são avaliados de forma
                      independente.
-                   - Não calcula quando STATUS estiver em ('TR', 'RT', 'D')
-                     (Troca, Retorno/Troca ou Devolução).
+                   - Não calcula quando STATUS estiver em ('T', 'RT', 'D', 'ED')
+                     (Perda/Troca, Retorno/Troca, Devolução ou Devolução
+                     E-commerce). 'TR' (Troca) calcula normalmente.
                    - Tabelas de preços são fixas: CODTAB = 14 (VLRCONSERTO) e
                      CODTAB = 15 (VLRSERVTECNICO).
                    - Se SNK_PRECO retornar 0 (sem NUTAB vigente ou sem preço
@@ -80,7 +85,7 @@ BEGIN
     IF :NEW.DTCONCLUSAO IS NOT NULL
        AND :NEW.TECNICO   IS NOT NULL
        AND :NEW.T_CODPROD IS NOT NULL
-       AND NVL(:NEW.STATUS, 'X') NOT IN ('TR', 'RT', 'D') THEN
+       AND NVL(:NEW.STATUS, 'X') NOT IN ('T', 'RT', 'D', 'ED') THEN
 
         -----------------------------------------------------------------------
         -- 2. Retorno Técnico: valores fixos
